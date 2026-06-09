@@ -52,10 +52,11 @@ def root():
     return {
         "service": "Lab 5 Dockerized Multi-Model AIoT Inference Service",
         "docs": "/docs",
+        "multi_model_demo": "/demo",
         "image_upload_demo": "/classify-image-demo",
         "endpoints": [
             "/health", "/model-info", "/detect-anomaly", "/forecast", "/predict-risk",
-            "/vision/model-info", "/classify-image", "/classify-image-annotated", "/classify-image-demo"
+            "/vision/model-info", "/classify-image", "/classify-image-annotated", "/classify-image-demo", "/demo"
         ]
     }
 
@@ -168,13 +169,172 @@ async def classify_image_annotated(file: UploadFile = File(...), top_k: int = Qu
     return StreamingResponse(buf, media_type="image/png")
 
 
+@app.get("/demo", response_class=HTMLResponse)
+def multi_model_demo():
+    return """
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 5 - Multi-model AIoT Demo</title>
+  <style>
+    :root { --ink:#152238; --muted:#5b6575; --line:#d7dde7; --blue:#0b3a75; --green:#166534; --amber:#92400e; --red:#991b1b; --bg:#f7f9fc; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:Segoe UI, Arial, sans-serif; }
+    header { padding:26px 32px; background:#ffffff; border-bottom:1px solid var(--line); }
+    h1 { margin:0 0 6px 0; font-size:28px; }
+    h2 { margin:0 0 12px 0; font-size:20px; }
+    p { color:var(--muted); margin:0; }
+    main { max-width:1180px; margin:22px auto; padding:0 18px 36px; }
+    section { background:#ffffff; border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:18px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    label { display:block; font-weight:650; margin:10px 0 6px; }
+    input, textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:10px; font:inherit; }
+    textarea { min-height:76px; resize:vertical; }
+    button { margin-top:12px; border:0; border-radius:8px; padding:10px 15px; color:white; background:var(--blue); font-weight:700; cursor:pointer; }
+    pre { margin:10px 0 0; min-height:120px; overflow:auto; background:#101827; color:#eef4ff; padding:13px; border-radius:8px; font-size:12px; }
+    .metric { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+    .pill { display:inline-block; border-radius:999px; padding:6px 10px; background:#e6eef9; color:var(--blue); font-weight:700; }
+    .normal { background:#dcfce7; color:var(--green); }
+    .warning { background:#fef3c7; color:var(--amber); }
+    .high { background:#fee2e2; color:var(--red); }
+    img { max-width:100%; max-height:360px; display:block; border:1px solid var(--line); border-radius:8px; margin-top:10px; }
+    @media (max-width: 840px) { .grid { grid-template-columns:1fr; } header { padding:22px 18px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lab 5 - Multi-model AIoT Inference Demo</h1>
+    <p>Một service FastAPI chạy 3 nhóm inference: anomaly detection, forecasting/risk và image classification ONNX.</p>
+  </header>
+  <main>
+    <section>
+      <h2>1. Telemetry anomaly detection</h2>
+      <div class="grid">
+        <div>
+          <label>Current value</label>
+          <input id="anomalyCurrent" type="number" value="34.0" step="0.1" />
+          <label>Recent values (comma separated)</label>
+          <textarea id="anomalyRecent">27.1, 27.3, 27.2, 27.4, 27.5</textarea>
+          <label>Z-score threshold</label>
+          <input id="anomalyThreshold" type="number" value="2.5" step="0.1" />
+          <button onclick="runAnomaly()">Run /detect-anomaly</button>
+          <div id="anomalySummary" class="metric"></div>
+        </div>
+        <pre id="anomalyJson">No result yet.</pre>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Forecast and risk recommendation</h2>
+      <div class="grid">
+        <div>
+          <label>Recent values (comma separated)</label>
+          <textarea id="forecastValues">800, 840, 870, 910, 950</textarea>
+          <label>Horizon minutes</label>
+          <input id="forecastHorizon" type="number" value="15" />
+          <label>Warning / high thresholds</label>
+          <input id="riskThresholds" value="900, 1000" />
+          <button onclick="runForecastRisk()">Run /forecast + /predict-risk</button>
+          <div id="forecastSummary" class="metric"></div>
+        </div>
+        <pre id="forecastJson">No result yet.</pre>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Image classification</h2>
+      <div class="grid">
+        <div>
+          <label>Image file</label>
+          <input id="imageFile" type="file" accept="image/*" />
+          <button onclick="runImage()">Run /classify-image</button>
+          <div id="imageSummary" class="metric"></div>
+          <img id="preview" style="display:none" />
+        </div>
+        <pre id="imageJson">No result yet.</pre>
+      </div>
+    </section>
+  </main>
+
+<script>
+function valuesFromText(id) {
+  return document.getElementById(id).value.split(',').map(v => Number(v.trim())).filter(v => !Number.isNaN(v));
+}
+function riskClass(level) {
+  if (['HIGH', 'CRITICAL'].includes(level)) return 'pill high';
+  if (['WARNING', 'MEDIUM'].includes(level)) return 'pill warning';
+  return 'pill normal';
+}
+async function runAnomaly() {
+  const payload = {
+    target: 'temperature',
+    current_value: Number(document.getElementById('anomalyCurrent').value),
+    recent_values: valuesFromText('anomalyRecent'),
+    threshold_z: Number(document.getElementById('anomalyThreshold').value)
+  };
+  const response = await fetch('/detect-anomaly', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+  const data = await response.json();
+  document.getElementById('anomalyJson').textContent = JSON.stringify(data, null, 2);
+  document.getElementById('anomalySummary').innerHTML = `
+    <span class="${riskClass(data.event.severity)}">${data.event.severity}</span>
+    <span class="pill">score ${data.model_output.anomaly_score}</span>
+    <span class="pill">${data.event.decision}</span>`;
+}
+async function runForecastRisk() {
+  const values = valuesFromText('forecastValues');
+  const thresholds = valuesFromText('riskThresholds');
+  const forecastPayload = { target:'co2', recent_values:values, horizon_minutes:Number(document.getElementById('forecastHorizon').value) };
+  const forecastResponse = await fetch('/forecast', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(forecastPayload) });
+  const forecast = await forecastResponse.json();
+  const predicted = forecast.model_output.predicted_value;
+  const riskPayload = { target:'co2', predicted_value:predicted, warning_threshold:thresholds[0] || 900, high_threshold:thresholds[1] || 1000 };
+  const riskResponse = await fetch('/predict-risk', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(riskPayload) });
+  const risk = await riskResponse.json();
+  const combined = { forecast, risk };
+  document.getElementById('forecastJson').textContent = JSON.stringify(combined, null, 2);
+  document.getElementById('forecastSummary').innerHTML = `
+    <span class="pill">predicted ${predicted}</span>
+    <span class="${riskClass(risk.decision.risk_level)}">${risk.decision.risk_level}</span>
+    <span class="pill">${risk.decision.recommendation}</span>`;
+}
+async function runImage() {
+  const input = document.getElementById('imageFile');
+  if (!input.files.length) {
+    document.getElementById('imageJson').textContent = 'Please choose an image first.';
+    return;
+  }
+  const file = input.files[0];
+  const preview = document.getElementById('preview');
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = 'block';
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await fetch('/classify-image?top_k=5', { method:'POST', body:formData });
+  const data = await response.json();
+  document.getElementById('imageJson').textContent = JSON.stringify(data, null, 2);
+  if (response.ok) {
+    const top = data.model_output.predictions[0];
+    document.getElementById('imageSummary').innerHTML = `
+      <span class="pill">${top.class_name}</span>
+      <span class="pill">${(top.confidence * 100).toFixed(1)}%</span>
+      <span class="${riskClass(data.decision.confidence_level)}">${data.decision.confidence_level}</span>`;
+  }
+}
+</script>
+</body>
+</html>
+"""
+
+
 @app.get("/classify-image-demo", response_class=HTMLResponse)
 def classify_image_demo():
     return """
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <mecharset="UTF-8" />
+  <meta charset="UTF-8" />
   <title>Lab 5 - Image Classification UI</title>
   <style>
     :root { --blue:#0b3a75; --orange:#f28c28; --light:#f6f8fb; --border:#d8dee9; }
@@ -258,11 +418,11 @@ async function classifyImage() {
   status.style.background = '#fef3c7';
   status.style.color = '#92400e';
 
-  const formDa= new FormData();
+  const formData = new FormData();
   formData.append('file', file);
 
   try {
-    const res = await fetch('/classify-image?top_k=5', { method: 'POST', body: formDa});
+    const res = await fetch('/classify-image?top_k=5', { method: 'POST', body: formData });
     const data = await res.json();
     if (!res.ok) {
       status.textContent = 'Lỗi';

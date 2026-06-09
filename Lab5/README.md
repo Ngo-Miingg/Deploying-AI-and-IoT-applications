@@ -9,6 +9,7 @@ Project Lab5 duoc dat truc tiep trong thu muc `Lab5/` de mo, chay local va build
 - Chay AI inference service local bang FastAPI.
 - Test cac endpoint sensor: `/detect-anomaly`, `/forecast`, `/predict-risk`.
 - Test endpoint anh: `/classify-image`, `/classify-image-annotated`.
+- Test giao dien tong hop 3 nhom inference: `/demo`.
 - Test giao dien upload anh: `/classify-image-demo`.
 - Build Docker image va chay container.
 - Quan sat Docker Desktop Images, Containers va Logs.
@@ -71,8 +72,25 @@ Mo cac URL:
 ```text
 http://127.0.0.1:8000/health
 http://127.0.0.1:8000/docs
+http://127.0.0.1:8000/demo
 http://127.0.0.1:8000/classify-image-demo
 ```
+
+## Giao dien demo truc quan
+
+Mo:
+
+```text
+http://127.0.0.1:8000/demo
+```
+
+Trang nay dung de demo ca 3 nhom inference trong cung mot UI:
+
+- `Telemetry anomaly detection`: goi `/detect-anomaly`, tra `anomaly_score`, `severity`, `decision`.
+- `Forecast and risk recommendation`: goi `/forecast` va `/predict-risk`, tra `predicted_value`, `risk_level`, `recommendation`.
+- `Image classification`: goi `/classify-image`, tra top-k class va confidence.
+
+Khi demo truoc giang vien, nen mo `/demo` de cho thay service nay khong chi co phan upload anh, ma la multi-model AIoT inference service gom telemetry JSON va image upload.
 
 ## Chay bang Docker
 
@@ -105,6 +123,7 @@ LOCAL_PIPELINE_TEST_PASS
 
 - `/health` tra ve trang thai service.
 - Swagger UI hien thi day du endpoint sensor va vision.
+- `/demo` test duoc anomaly, forecast/risk va image classification tren cung mot trang.
 - Upload anh tai `/classify-image-demo` co ket qua phan loai.
 - Docker Desktop hien image/container/logs khi service dang chay.
 - `outputs/` ghi lai log inference.
@@ -123,11 +142,13 @@ LOCAL_PIPELINE_TEST_PASS
 ## San pham can nop
 
 - Anh `/health` local.
+- Anh `/demo` local sau khi test 3 nhom inference.
 - Anh `/classify-image-demo` local sau khi upload anh.
 - Anh Docker Desktop Images.
 - Anh Docker Desktop Containers Running.
 - Anh Docker Desktop Logs.
 - Anh Swagger `/docs` khi chay container.
+- Anh `/demo` khi chay container.
 - Anh `/classify-image-demo` khi chay container.
 - File log trong `outputs/`.
 - Bang so sanh chay local va Docker.
