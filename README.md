@@ -15,7 +15,7 @@ Repo nay tong hop cac bai lab cua mon Deploying AI and IoT Applications. Moi lab
 
 1. Mo tung thu muc lab de doc README rieng.
 2. Tao virtual environment rieng cho lab co code Python.
-3. Cai dependencies bang file `requirements.txt` trong thu muc code cua lab.
+3. Cai dependencies bang file `requirements.txt` trong thu muc project cua lab.
 4. Chay script/notebook theo huong dan cua tung lab.
 
 Vi du tao moi truong Python:
@@ -42,4 +42,4 @@ Deploying-AI-and-IoT-applications/
 
 - Cac file archive submission (`.zip`), cache Python, checkpoint notebook va file tam da duoc loai khoi repo.
 - Mot so file model, dataset mau, figure va output can thiet duoc giu lai de co the demo/chay lai nhanh.
-- Moi lab co README rieng o thu muc goc cua lab va README chi tiet trong thu muc code neu lab co source code.
+- Moi lab co README rieng o thu muc goc cua lab; Lab5 da duoc de project truc tiep trong `Lab5/` de mo/chay nhanh hon.
