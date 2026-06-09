@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Build and dependency output
+build/
+dist/
+node_modules/
+
+# Packaged submissions and archives
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# Generated data files that can be recreated by lab pipelines
+Lab*/data/telemetry_clean.csv
+Lab*/data/feature_dataset.csv
+
+# OS and IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temp/runtime logs
+*.tmp
+*.log
