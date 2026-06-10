@@ -29,6 +29,11 @@ node_modules/
 # Generated data files that can be recreated by lab pipelines
 Lab*/data/telemetry_clean.csv
 Lab*/data/feature_dataset.csv
+Lab*/**/data/
+Lab*/**/outputs/
+Lab*/**/__pycache__/
+RUN_*_LOG.txt
+*.pt
 
 # OS and IDE
 .DS_Store
